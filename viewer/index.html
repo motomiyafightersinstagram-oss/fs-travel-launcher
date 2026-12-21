@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>元宮Fs 申請・閲覧用</title><meta name="theme-color" content="#104634"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fs交通費">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<style>*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#e7eeea;color:#104634;font:16px/1.6 system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}main{width:min(100%,380px);text-align:center;background:white;padding:32px 24px;border-radius:20px;border:1px solid #cad9d0}h1{font-size:23px;margin:16px 0 4px}p{margin:12px 0;color:#52665b;font-size:14px}img{width:100px;height:100px;border-radius:22px}a.action{display:block;background:#104634;color:white;border-radius:10px;padding:13px;font-weight:700;text-decoration:none;margin:14px 0}a.secondary{color:#104634;display:block;padding:9px}small{color:#52665b}button{font:inherit;color:#104634;background:white;border:1px solid #104634;border-radius:10px;padding:10px 16px;width:100%;cursor:pointer}button[hidden]{display:none}</style></head>
+<body><main><img src="icon-192.png" alt="元宮ファイターズ"><h1>元宮Fs 申請・閲覧用</h1>
+<p id="hint">ホーム画面に追加する場合は、このページを開いたまま追加してください。</p>
+<a id="launch" class="action" href="https://script.google.com/macros/s/AKfycbxgU-k_pjitFvvzWpHxb_zLxT07M8If8pBi1cipSSJeMkOvb3abhIyDDE06gcTMXf5D/exec?view=1" rel="noreferrer">交通費管理を開く</a><a class="secondary" href="https://script.google.com/macros/s/AKfycbxgU-k_pjitFvvzWpHxb_zLxT07M8If8pBi1cipSSJeMkOvb3abhIyDDE06gcTMXf5D/exec" rel="noreferrer">申請画面を開く</a>
+<button id="install" type="button" hidden>ホーム画面に追加</button>
+</main>
+<script>
+const launch=document.getElementById('launch'),hint=document.getElementById('hint'),install=document.getElementById('install');
+let promptEvent;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;install.hidden=false;});
+install.addEventListener('click',async()=>{if(!promptEvent)return;const event=promptEvent;promptEvent=null;install.hidden=true;await event.prompt();});
+window.addEventListener('appinstalled',()=>{install.hidden=true;});
+// On normal browser visits stay on the icon page so the user can install it.
+// On installed launches attempt a top-level redirect; the explicit link remains a fallback.
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+if(standalone){hint.textContent='交通費管理を開いています。自動で開かない場合は下のボタンを押してください。';setTimeout(()=>location.replace(launch.href),500);}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>

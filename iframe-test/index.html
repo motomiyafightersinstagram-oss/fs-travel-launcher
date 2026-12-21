@@ -6,14 +6,14 @@
 <link rel="apple-touch-icon" href="../admin/apple-touch-icon.png">
 <title>Fs表示テスト</title>
 <style>
-html,body{margin:0;overflow:hidden;background:#104634}body{height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}#marker{flex:none;background:#f5c94c;color:#172c23;font:700 13px/1.4 system-ui,sans-serif;padding:6px;text-align:center}iframe{display:block;flex:1;min-height:0;width:100%;border:0}#error{color:#fff;padding:16px;font:16px system-ui}
+html,body{margin:0;overflow:hidden;background:#104634}body{height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}[hidden]{display:none!important}#marker{flex:none;background:#f5c94c;color:#172c23;font:700 13px/1.4 system-ui,sans-serif;padding:6px;text-align:center}iframe{display:block;flex:1;min-height:0;width:100%;border:0}#error{color:#fff;padding:16px;font:16px system-ui}
 </style></head><body>
-<div id="marker">GitHub 外枠 TEST v3</div>
+<div id="marker">GitHub 外枠 TEST v3.1</div>
 <iframe id="probe" title="Fs表示テスト" src="https://script.google.com/macros/s/AKfycbzZ0LEd2XiwzTRQAc0CJuYHQKaWlkQk94_CbUGQdBZtZn3T12fbuqcKYSx-_N4rrq0B/exec"></iframe>
 <p id="error" hidden>検証用GASの /exec URL を iframe の src に設定してください。</p>
 <script>
 const marker=document.getElementById('marker');
-function mode(){marker.textContent='GitHub 外枠 TEST v3 | '+((navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)?'ホーム画面アプリ':'ブラウザ表示');}
+function mode(){marker.textContent='GitHub 外枠 TEST v3.1 | '+((navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)?'ホーム画面アプリ':'ブラウザ表示');}
 mode();window.addEventListener('pageshow',mode);
 const f=document.getElementById('probe');if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(f.getAttribute('src'))){f.removeAttribute('src');f.hidden=true;document.getElementById('error').hidden=false;}
 </script></body></html>

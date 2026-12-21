@@ -1,41 +1,44 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#104634"><title>元宮Fs 交通費閲覧・申請</title>
-<link rel="manifest" href="manifest.webmanifest?v=rc132"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=rc132">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=auto">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#e8eeeb"><title>元宮Fs 交通費閲覧・申請</title>
+<link rel="manifest" href="manifest.webmanifest?v=rc133"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=rc132">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#104634}
-#stage{position:fixed;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);overflow:hidden;background:#e8eeeb}
-body:not([data-edge="on"])::after{content:"";position:fixed;bottom:0;left:0;right:0;height:env(safe-area-inset-bottom,0px);background:#f8faf8;pointer-events:none}
-body[data-bottom="dark"]:not([data-edge="on"])::after{background:#104634}
-body[data-edge="on"] #stage{top:0;bottom:0}
-body[data-edge="on"]::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:linear-gradient(to bottom,rgba(16,70,52,.96) 0%,rgba(16,70,52,.78) 65%,rgba(16,70,52,0) 100%);pointer-events:none;z-index:2}
-#safeTop,#safeBottom{position:fixed;left:0;width:0;visibility:hidden;pointer-events:none}
-#safeTop{height:env(safe-area-inset-top,0px)}#safeBottom{height:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;color-scheme:light}
+#stage{position:fixed;top:0;left:0;right:0;height:100%;height:100dvh;height:var(--fs-stage-height,100dvh);overflow:hidden;background:#e8eeeb}
 [hidden]{display:none!important}iframe{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;border:0;background:#e8eeeb}
 #fallback{position:absolute;top:0;left:0;right:0;z-index:1;background:#104634;color:white;font:14px/1.5 system-ui;padding:8px 16px;text-align:center}#fallback a{color:white;text-decoration:underline}
 </style></head><body>
-<div id="safeTop" aria-hidden="true"></div><div id="safeBottom" aria-hidden="true"></div><div id="stage"><div id="fallback"><span id="status">読み込み中…</span> <a id="direct" target="_blank" rel="noopener noreferrer">通常の画面を開く</a></div></div>
+<div id="stage"><div id="fallback"><span id="status">読み込み中…</span> <a id="direct" target="_blank" rel="noopener noreferrer">通常の画面を開く</a></div></div>
 <script>
 (function(){
  const base="https://script.google.com/macros/s/AKfycbxgU-k_pjitFvvzWpHxb_zLxT07M8If8pBi1cipSSJeMkOvb3abhIyDDE06gcTMXf5D/exec", initial="view", status=document.getElementById('status'),fallback=document.getElementById('fallback'),direct=document.getElementById('direct');
  const routes={admin:'?admin=1',view:'?view=1',apply:''};
  if(window.top!==window.self){status.textContent='外部サイト内では起動できません。';direct.hidden=true;return;}
  const f=document.createElement('iframe');f.title="元宮Fs 交通費閲覧・申請";
- let route=initial,peer=null,origin='',challenge='',timer,edgeCap=false;
- const safe=()=>({edge:true,top:Math.min(160,document.getElementById('safeTop').getBoundingClientRect().height),bottom:Math.min(160,document.getElementById('safeBottom').getBoundingClientRect().height)});
- function updateEdge(){if(peer&&edgeCap&&document.body.dataset.edge==='on')peer.postMessage({type:'fs-rc13-edge',challenge,...safe()},origin);}
- window.addEventListener('resize',updateEdge);window.addEventListener('pageshow',updateEdge);if(window.visualViewport)window.visualViewport.addEventListener('resize',updateEdge);if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(updateEdge);observer.observe(document.getElementById('safeTop'));observer.observe(document.getElementById('safeBottom'));}
+ let route=initial,peer=null,origin='',challenge='',timer;
+ // The top-level viewport owns the safe area. Do not add it again inside GAS.
+ const safe=()=>({edge:true,top:0,bottom:0});
+ const stage=document.getElementById('stage');
+ function fit(){
+  const layout=document.documentElement.clientHeight||window.innerHeight;
+  const vv=window.visualViewport;
+  const h=vv&&Math.abs(vv.scale-1)<0.01?Math.min(layout,vv.height):layout;
+  if(Number.isFinite(h)&&h>0)stage.style.setProperty('--fs-stage-height',Math.floor(h)+'px');
+ }
+ window.addEventListener('resize',fit);window.addEventListener('pageshow',fit);
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);
+ fit();
  const address=r=>base+routes[r], embedded=r=>address(r)+(routes[r]?'&':'?')+'app=1';
- function go(r){document.body.dataset.bottom="light";delete document.body.dataset.edge;edgeCap=false;route=r;peer=null;origin='';challenge='';fallback.hidden=false;status.textContent='読み込み中…';direct.href=address(r);clearTimeout(timer);timer=setTimeout(()=>{status.textContent='アプリ表示を確認できません。';},11000);f.src=embedded(r);}
+ function go(r){route=r;peer=null;origin='';challenge='';fallback.hidden=false;status.textContent='読み込み中…';direct.href=address(r);clearTimeout(timer);timer=setTimeout(()=>{status.textContent='アプリ表示を確認できません。';},11000);f.src=embedded(r);}
  window.addEventListener('message',e=>{
   if(!e.source||!e.data||(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)&&e.origin!=='https://script.googleusercontent.com'&&e.origin!=='https://script.google.com'))return;
   try{if(e.source.top!==window||e.source===window)return;}catch(_){return;}
   const m=e.data;
   if(m.type==='fs-rc13-hello'&&m.route===route&&typeof m.challenge==='string'&&/^[a-f0-9]{64}$/.test(m.challenge)){
    if(peer&&(peer!==e.source||origin!==e.origin||challenge!==m.challenge))return;
-   peer=e.source;origin=e.origin;challenge=m.challenge;edgeCap=m.edge===true;e.source.postMessage({type:'fs-rc13-ack',challenge,...(edgeCap?safe():{})},origin);fallback.hidden=true;clearTimeout(timer);
-  }else if(m.type==='fs-rc13-edge-ready'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&edgeCap){document.body.dataset.edge='on';updateEdge();}else if(m.type==='fs-rc13-chrome'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&route==='admin'&&['light','dark'].includes(m.bottom)){document.body.dataset.bottom=m.bottom;}else if(m.type==='fs-rc13-nav'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&route!=='admin'&&['apply','view'].includes(m.route)&&m.route!==route){go(m.route);}
+   peer=e.source;origin=e.origin;challenge=m.challenge;e.source.postMessage({type:'fs-rc13-ack',challenge,...(m.edge===true?safe():{})},origin);fallback.hidden=true;clearTimeout(timer);
+  }else if(m.type==='fs-rc13-nav'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&route!=='admin'&&['apply','view'].includes(m.route)&&m.route!==route){go(m.route);}
  });
  go(initial);document.getElementById('stage').appendChild(f);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

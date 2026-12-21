@@ -4,10 +4,14 @@
 <meta name="theme-color" content="#104634"><title>元宮Fs 交通費閲覧・申請</title>
 <link rel="manifest" href="manifest.webmanifest?v=rc13"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=rc13">
 <style>
-html,body{margin:0;overflow:hidden;background:#104634}body{height:100vh;height:100dvh;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 12px) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}
-[hidden]{display:none!important}iframe{display:block;flex:1;min-height:0;width:100%;border:0;background:#e7eeea}#fallback{flex:none;color:white;font:14px/1.5 system-ui;padding:8px 16px;text-align:center}#fallback a{color:white;text-decoration:underline}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#104634}
+#stage{position:fixed;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);overflow:hidden;background:#e8eeeb}
+body::after{content:"";position:fixed;bottom:0;left:0;right:0;height:env(safe-area-inset-bottom,0px);background:#f8faf8;pointer-events:none}
+body[data-bottom="dark"]::after{background:#104634}
+[hidden]{display:none!important}iframe{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;border:0;background:#e8eeeb}
+#fallback{position:absolute;top:0;left:0;right:0;z-index:1;background:#104634;color:white;font:14px/1.5 system-ui;padding:8px 16px;text-align:center}#fallback a{color:white;text-decoration:underline}
 </style></head><body>
-<div id="fallback"><span id="status">読み込み中…</span> <a id="direct" target="_blank" rel="noopener noreferrer">通常の画面を開く</a></div>
+<div id="stage"><div id="fallback"><span id="status">読み込み中…</span> <a id="direct" target="_blank" rel="noopener noreferrer">通常の画面を開く</a></div></div>
 <script>
 (function(){
  const base="https://script.google.com/macros/s/AKfycbxgU-k_pjitFvvzWpHxb_zLxT07M8If8pBi1cipSSJeMkOvb3abhIyDDE06gcTMXf5D/exec", initial="view", status=document.getElementById('status'),fallback=document.getElementById('fallback'),direct=document.getElementById('direct');
@@ -16,7 +20,7 @@ html,body{margin:0;overflow:hidden;background:#104634}body{height:100vh;height:1
  const f=document.createElement('iframe');f.title="元宮Fs 交通費閲覧・申請";
  let route=initial,peer=null,origin='',challenge='',timer;
  const address=r=>base+routes[r], embedded=r=>address(r)+(routes[r]?'&':'?')+'app=1';
- function go(r){route=r;peer=null;origin='';challenge='';fallback.hidden=false;status.textContent='読み込み中…';direct.href=address(r);clearTimeout(timer);timer=setTimeout(()=>{status.textContent='アプリ表示を確認できません。';},11000);f.src=embedded(r);}
+ function go(r){document.body.dataset.bottom="light";route=r;peer=null;origin='';challenge='';fallback.hidden=false;status.textContent='読み込み中…';direct.href=address(r);clearTimeout(timer);timer=setTimeout(()=>{status.textContent='アプリ表示を確認できません。';},11000);f.src=embedded(r);}
  window.addEventListener('message',e=>{
   if(!e.source||!e.data||(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)&&e.origin!=='https://script.googleusercontent.com'&&e.origin!=='https://script.google.com'))return;
   try{if(e.source.top!==window||e.source===window)return;}catch(_){return;}
@@ -24,9 +28,9 @@ html,body{margin:0;overflow:hidden;background:#104634}body{height:100vh;height:1
   if(m.type==='fs-rc13-hello'&&m.route===route&&typeof m.challenge==='string'&&/^[a-f0-9]{64}$/.test(m.challenge)){
    if(peer&&(peer!==e.source||origin!==e.origin||challenge!==m.challenge))return;
    peer=e.source;origin=e.origin;challenge=m.challenge;e.source.postMessage({type:'fs-rc13-ack',challenge},origin);fallback.hidden=true;clearTimeout(timer);
-  }else if(m.type==='fs-rc13-nav'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&route!=='admin'&&['apply','view'].includes(m.route)&&m.route!==route){go(m.route);}
+  }else if(m.type==='fs-rc13-chrome'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&route==='admin'&&['light','dark'].includes(m.bottom)){document.body.dataset.bottom=m.bottom;}else if(m.type==='fs-rc13-nav'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&route!=='admin'&&['apply','view'].includes(m.route)&&m.route!==route){go(m.route);}
  });
- go(initial);document.body.appendChild(f);
+ go(initial);document.getElementById('stage').appendChild(f);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>

@@ -28,7 +28,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;col
   const vv=window.visualViewport;
   const keyboard=vv&&Math.abs(vv.scale-1)<0.01&&layout-vv.height>120;
   // iOS standalone may expose zero insets while still covering the bottom.
-  const fallback=ios&&standalone&&!keyboard?40:0;
+  const fallback=ios&&standalone&&!keyboard?24:0;
   return {edge:true,top:0,bottom:Math.max(measured,fallback)};
  }
  function sendEdge(){

@@ -4,23 +4,25 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#104634">
 <link rel="apple-touch-icon" href="../admin/apple-touch-icon.png">
-<title>Fs表示テスト v5</title>
+<title>Fs表示テスト v6</title>
 <style>
 html,body{margin:0;overflow:hidden;background:#104634}body{height:100vh;height:100dvh;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 16px) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}[hidden]{display:none!important}#marker{flex:none;background:#f5c94c;color:#172c23;font:700 13px/1.4 system-ui,sans-serif;padding:8px;text-align:center}iframe{display:block;flex:1;min-height:0;width:100%;border:0}#error{color:#fff;padding:16px;font:16px system-ui}
 </style></head><body>
-<div id="marker">GitHub 外枠 TEST v5</div>
+<div id="marker">GitHub 外枠 TEST v6</div>
 <p id="error" hidden>外部サイトに埋め込まれた状態では起動できません。</p>
 <script>
 (function(){
  const marker=document.getElementById('marker');
  if(window.top!==window.self){document.getElementById('error').hidden=false;return;}
- const mode=()=>{marker.textContent='GitHub 外枠 TEST v5 | '+((navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)?'ホーム画面アプリ':'ブラウザ表示');};
+ const mode=()=>{marker.textContent='GitHub 外枠 TEST v6 | '+((navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)?'ホーム画面アプリ':'ブラウザ表示');};
  mode();window.addEventListener('pageshow',mode);
  window.addEventListener('message',e=>{
   if(window.top!==window.self||!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)&&e.origin!=='https://script.googleusercontent.com'&&e.origin!=='https://script.google.com')return;
-  if(!e.source||!e.data||e.data.type!=='fs-probe5-hello'||typeof e.data.challenge!=='string'||!(/^[a-f0-9]{64}$/).test(e.data.challenge))return;
-  e.source.postMessage({type:'fs-probe5-ack',challenge:e.data.challenge},e.origin);
+  try{if(!e.source||e.source.top!==window||!within(e.source))return;}catch(_){return;}
+  if(!e.data||e.data.type!=='fs-probe6-hello'||typeof e.data.challenge!=='string'||!(/^[a-f0-9]{64}$/).test(e.data.challenge))return;
+  e.source.postMessage({type:'fs-probe6-ack',challenge:e.data.challenge},e.origin);
  });
+ function within(w){try{for(let i=0;i<8&&w&&w!==window;i++){if(w===f.contentWindow)return true;if(w.parent===w)return false;w=w.parent;}}catch(_){}return false;}
  const f=document.createElement('iframe');f.title='Fs管理者ログイン検証';
  f.src='https://script.google.com/macros/s/AKfycbzZ0LEd2XiwzTRQAc0CJuYHQKaWlkQk94_CbUGQdBZtZn3T12fbuqcKYSx-_N4rrq0B/exec';
  document.body.appendChild(f);

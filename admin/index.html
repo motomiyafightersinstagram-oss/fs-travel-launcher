@@ -57,6 +57,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;col
  if(window.top!==window.self){status.textContent='外部サイト内では起動できません。';spinner.hidden=true;actions.hidden=true;return;}
  let f=null;const frameTitle="元宮Fs 交通費管理";
  let frame='',route=initial,peer=null,origin='',challenge='',timer,edgeReady=false,lastEdge='',editing=false;
+ let authState='',authCallback=null;const validAuth=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
  // The outer viewport is the only reliable keyboard geometry source for nested GAS frames.
  const probe=document.getElementById('safeProbe'), stage=document.getElementById('stage');
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -106,7 +107,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;col
  const address=r=>base+routes[r], embedded=r=>address(r)+(routes[r]?'&':'?')+'app=1&frame='+frame;
  function go(r){
   // Replace the whole iframe so stale nested GAS windows cannot claim the new route.
-  route=r;peer=null;origin='';challenge='';edgeReady=false;lastEdge='';editing=false;
+  route=r;peer=null;origin='';challenge='';edgeReady=false;lastEdge='';editing=false;authState='';authCallback=null;
   frame=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
   fallback.hidden=false;actions.hidden=true;spinner.hidden=false;
   startupTitle.textContent=r==='apply'?'元宮Fs 交通費申請':frameTitle;
@@ -143,12 +144,27 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;col
  });
  window.addEventListener('message',e=>{
   if(!e.source||!e.data||(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)&&e.origin!=='https://script.googleusercontent.com'&&e.origin!=='https://script.google.com'))return;
-  try{if(e.source.top!==window||e.source===window||!withinFrame(e.source))return;}catch(_){return;}
   const m=e.data;
+  if(m.type==='fs-rc16-ticket'){
+   if(route!=='admin'||!peer||!authState||m.state!==authState||!validAuth(m.ticket))return;
+   try{if(e.source.top===window||e.source===window)return;}catch(_){return;}
+   authCallback={source:e.source,origin:e.origin,ticket:m.ticket};
+   peer.postMessage({type:'fs-rc16-ticket',state:authState,ticket:m.ticket},origin);
+   return;
+  }
+  try{if(e.source.top!==window||e.source===window||!withinFrame(e.source))return;}catch(_){return;}
+  if(m.type==='fs-rc16-start'&&route==='admin'&&e.source===peer&&e.origin===origin&&validAuth(m.state)){
+   authState=m.state;authCallback=null;return;
+  }
+  if(m.type==='fs-rc16-done'&&e.source===peer&&e.origin===origin&&authCallback&&m.state===authState&&m.ticket===authCallback.ticket){
+   try{authCallback.source.postMessage({type:'fs-rc16-done',state:authState,ticket:m.ticket},authCallback.origin);}catch(_){}
+   authState='';authCallback=null;return;
+  }
   if(m.type==='fs-rc13-hello'&&m.route===route&&m.frame===frame&&typeof m.challenge==='string'&&/^[a-f0-9]{64}$/.test(m.challenge)){
    // A reloaded GAS document has a new challenge. Only the live iframe and current navigation ID can rebind.
-   if(peer!==e.source||origin!==e.origin||challenge!==m.challenge){edgeReady=false;lastEdge='';editing=false;}
-   peer=e.source;origin=e.origin;challenge=m.challenge;e.source.postMessage({type:'fs-rc13-ack',challenge,frame,...(m.edge===true?safe():{})},origin);fallback.hidden=true;clearTimeout(timer);
+   if(peer!==e.source||origin!==e.origin||challenge!==m.challenge){edgeReady=false;lastEdge='';editing=false;authState='';authCallback=null;}
+   peer=e.source;origin=e.origin;challenge=m.challenge;e.source.postMessage({type:'fs-rc13-ack',challenge,frame,...(m.edge===true?safe():{})},origin);if(m.authStartup!==true||route!=="admin"){fallback.hidden=true;clearTimeout(timer);}
+  }else if(m.type==='fs-rc15-ready'&&e.source===peer&&e.origin===origin&&m.challenge===challenge){fallback.hidden=true;clearTimeout(timer);
   }else if(m.type==='fs-rc13-edge-ready'&&e.source===peer&&e.origin===origin&&m.challenge===challenge){edgeReady=true;sendEdge();}
   else if(m.type==='fs-rc13-focus'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&typeof m.focused==='boolean'){editing=m.focused;scheduleFit();}
   else if(m.type==='fs-rc13-nav'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&route!=='admin'&&['apply','view'].includes(m.route)&&m.route!==route){navigate(m.route);}

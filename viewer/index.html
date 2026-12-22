@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=rc133"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=rc132">
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;color-scheme:light}
-#stage{position:fixed;top:0;left:0;right:0;height:100%;height:100dvh;height:var(--fs-stage-height,100dvh);overflow:hidden;background:#e8eeeb}
+#stage{position:fixed;top:var(--fs-stage-top,0px);left:0;right:0;height:100%;height:100dvh;height:var(--fs-stage-height,100dvh);overflow:hidden;background:#e8eeeb}
 [hidden]{display:none!important}iframe{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;border:0;background:#e8eeeb}
 #safeProbe{position:fixed;left:0;bottom:0;width:0;height:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none}
 #fallback{position:absolute;top:0;left:0;right:0;z-index:1;background:#104634;color:white;font:14px/1.5 system-ui;padding:8px 16px;text-align:center}#fallback a{color:white;text-decoration:underline}
@@ -17,39 +17,55 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;col
  const routes={admin:'?admin=1',view:'?view=1',apply:''};
  if(window.top!==window.self){status.textContent='外部サイト内では起動できません。';direct.hidden=true;return;}
  const f=document.createElement('iframe');f.title="元宮Fs 交通費閲覧・申請";
- let route=initial,peer=null,origin='',challenge='',timer,edgeReady=false,lastBottom=-1;
- // No top overlay: keep the RC1.3.3 standard viewport. Only protect bottom controls.
- const probe=document.getElementById('safeProbe');
+ let route=initial,peer=null,origin='',challenge='',timer,edgeReady=false,lastEdge='',editing=false;
+ // The outer viewport is the only reliable keyboard geometry source for nested GAS frames.
+ const probe=document.getElementById('safeProbe'), stage=document.getElementById('stage');
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const standalone=navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
+ let baseline=0,lastWidth=0,raf=0,geometry={height:window.innerHeight,top:0,keyboard:false};
+ function measure(){
+  const layout=document.documentElement.clientHeight||window.innerHeight;
+  const width=document.documentElement.clientWidth||window.innerWidth;
+  const vv=window.visualViewport, unit=!vv||Math.abs(vv.scale-1)<0.025;
+  const height=Math.floor(unit&&vv?Math.min(layout,vv.height):layout);
+  if(Math.abs(width-lastWidth)>40){baseline=layout;lastWidth=width;}
+  if(!editing&&!geometry.keyboard)baseline=layout;
+  if(!geometry.keyboard)baseline=Math.max(baseline,layout);
+  // Android may resize the layout viewport itself; iOS generally pans the visual viewport.
+  const keyboard=unit&&(layout-height>120||(editing||geometry.keyboard)&&baseline-height>120);
+  const top=keyboard&&vv?Math.max(0,Math.min(layout-height,Math.floor(vv.offsetTop||0))):0;
+  if(!keyboard&&!editing)baseline=layout;
+  return {height:Math.max(1,height),top,keyboard};
+ }
  function safe(){
   const measured=Math.max(0,Math.min(160,Math.ceil(probe.getBoundingClientRect().height)||0));
-  const layout=document.documentElement.clientHeight||window.innerHeight;
-  const vv=window.visualViewport;
-  const keyboard=vv&&Math.abs(vv.scale-1)<0.01&&layout-vv.height>120;
-  // iOS standalone may expose zero insets while still covering the bottom.
-  const fallback=ios&&standalone&&!keyboard?40:0;
-  return {edge:true,top:0,bottom:Math.max(measured,fallback)};
+  const fallback=ios&&standalone?40:0;
+  return {edge:true,top:0,bottom:geometry.keyboard?0:Math.max(measured,fallback),keyboard:geometry.keyboard,height:geometry.height};
  }
  function sendEdge(){
   if(!peer||!edgeReady)return;
-  const data=safe();if(data.bottom===lastBottom)return;lastBottom=data.bottom;
+  const data=safe(),key=JSON.stringify(data);
+  if(key===lastEdge)return;lastEdge=key;
   peer.postMessage({type:'fs-rc13-edge',challenge,...data},origin);
  }
- const stage=document.getElementById('stage');
  function fit(){
-  const layout=document.documentElement.clientHeight||window.innerHeight;
-  const vv=window.visualViewport;
-  const h=vv&&Math.abs(vv.scale-1)<0.01?Math.min(layout,vv.height):layout;
-  if(Number.isFinite(h)&&h>0)stage.style.setProperty('--fs-stage-height',Math.floor(h)+'px');
+  raf=0;geometry=measure();
+  // Move the frame with the visible viewport rather than leaving the lower
+  // part blank when iOS pans the viewport to reveal a focused field.
+  stage.style.setProperty('--fs-stage-height',geometry.height+'px');
+  stage.style.setProperty('--fs-stage-top',geometry.top+'px');
   sendEdge();
  }
- window.addEventListener('resize',fit);window.addEventListener('pageshow',fit);
- if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);
- if(typeof ResizeObserver==='function')new ResizeObserver(sendEdge).observe(probe);
+ function scheduleFit(){if(!raf)raf=requestAnimationFrame(fit);}
+ window.addEventListener('resize',scheduleFit);window.addEventListener('pageshow',scheduleFit);
+ if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',scheduleFit);
+  window.visualViewport.addEventListener('scroll',scheduleFit);
+ }
+ if(typeof ResizeObserver==='function')new ResizeObserver(scheduleFit).observe(probe);
  fit();
  const address=r=>base+routes[r], embedded=r=>address(r)+(routes[r]?'&':'?')+'app=1';
- function go(r){route=r;peer=null;origin='';challenge='';edgeReady=false;lastBottom=-1;fallback.hidden=false;status.textContent='読み込み中…';direct.href=address(r);clearTimeout(timer);timer=setTimeout(()=>{status.textContent='アプリ表示を確認できません。';},11000);f.src=embedded(r);}
+ function go(r){route=r;peer=null;origin='';challenge='';edgeReady=false;lastEdge='';editing=false;fallback.hidden=false;status.textContent='読み込み中…';direct.href=address(r);clearTimeout(timer);timer=setTimeout(()=>{status.textContent='アプリ表示を確認できません。';},11000);f.src=embedded(r);}
  window.addEventListener('message',e=>{
   if(!e.source||!e.data||(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)&&e.origin!=='https://script.googleusercontent.com'&&e.origin!=='https://script.google.com'))return;
   try{if(e.source.top!==window||e.source===window)return;}catch(_){return;}
@@ -58,6 +74,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;col
    if(peer&&(peer!==e.source||origin!==e.origin||challenge!==m.challenge))return;
    peer=e.source;origin=e.origin;challenge=m.challenge;e.source.postMessage({type:'fs-rc13-ack',challenge,...(m.edge===true?safe():{})},origin);fallback.hidden=true;clearTimeout(timer);
   }else if(m.type==='fs-rc13-edge-ready'&&e.source===peer&&e.origin===origin&&m.challenge===challenge){edgeReady=true;sendEdge();}
+  else if(m.type==='fs-rc13-focus'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&typeof m.focused==='boolean'){editing=m.focused;scheduleFit();}
   else if(m.type==='fs-rc13-nav'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&route!=='admin'&&['apply','view'].includes(m.route)&&m.route!==route){go(m.route);}
  });
  go(initial);document.getElementById('stage').appendChild(f);

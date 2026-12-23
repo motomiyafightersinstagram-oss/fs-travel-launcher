@@ -1,7 +1,7 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#204638"><title>Fs閲覧表示検証 RC1.3.17 D6</title>
+<meta name="theme-color" content="#204638"><title>Fs閲覧表示検証 RC1.3.17 D7</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../viewer/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#f8faf8;color:#204638;font:16px/1.5 system-ui,sans-serif;color-scheme:light}
@@ -28,9 +28,9 @@ html.fsSafariScrollArt #stadium:after{content:"";position:absolute;inset:100% 0 
  html.fsSafariScrollArt.fsGroundVisible #stadium .fade{
   background:linear-gradient(to bottom,transparent 0%,transparent 23%,rgba(248,250,248,.22) 34%,rgba(248,250,248,.68) 46%,rgba(248,250,248,.92) 58%,#f8faf8 68%,#f8faf8 96%,#e0eee3 100%)
  }
- /* Optional comparison: disables elastic overscroll and pull-to-refresh
-    where supported. Never enabled for standalone or the default D6. */
- html.fsSafariScrollArt.fsGroundVisible.fsNoBounce{overscroll-behavior-y:none}
+ /* On Safari D7, disable elastic scrolling beyond the real document edge.
+    Standalone is unchanged; bounce=on restores Safari elasticity for comparison. */
+ html.fsSafariScrollArt.fsViewerList.fsNoBounce,html.fsSafariScrollArt.fsViewerList.fsNoBounce body{overscroll-behavior-y:none}
 }
 #stadium .fade{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 0%,transparent 23%,rgba(248,250,248,.22) 34%,rgba(248,250,248,.68) 46%,rgba(248,250,248,.92) 58%,#f8faf8 68%,#f8faf8 100%)}
 #stadium .glow{position:absolute;inset:0;filter:drop-shadow(0 0 2px white) drop-shadow(0 0 1.5px white) drop-shadow(0 0 1px white)}
@@ -52,7 +52,7 @@ dialog{color:#204638;border:1px solid #c5d5c9;border-radius:8px;max-width:85vw;p
 <div id="stadiumTrack"><div id="stadium" hidden aria-hidden="true"><div class="fade"></div><div class="glow"><div class="art"></div></div><div class="block"></div></div></div>
 <button id="fab" hidden type="button"><span aria-hidden="true">+</span>申請する</button>
 <dialog id="applyNotice"><p>申請画面は次の検証で接続します。</p><button id="closeNotice" type="button">閉じる</button></dialog>
-<section id="diag" class="pending"><h2>閲覧画面接続診断 RC1.3.17 D6</h2><p id="info" role="status">読み込み中…</p><div id="actions" hidden><a href="sample.html">検証メニューへ</a><button id="retry" type="button">再読み込み</button></div></section>
+<section id="diag" class="pending"><h2>閲覧画面接続診断 RC1.3.17 D7</h2><p id="info" role="status">読み込み中…</p><div id="actions" hidden><a href="sample.html">検証メニューへ</a><button id="retry" type="button">再読み込み</button></div></section>
 <script>
 (()=>{
  const gas='https://script.google.com/macros/s/AKfycbyCQMUV02AWeyDkCWdH3pcgOyVouDyqU__VWCSP3egCNqe9QG627Ph2VHh6N7q9YbRENw/exec',
@@ -63,7 +63,7 @@ dialog{color:#204638;border:1px solid #c5d5c9;border-radius:8px;max-width:85vw;p
  const edgeTest=appleMobile&&!standaloneMode&&edgeMode!=='original'&&edgeMode!=='off'&&typeof CSS!=='undefined'&&CSS.supports('animation-timeline','scroll(root block)')&&CSS.supports('height','100lvh')&&CSS.supports('animation-range','0px 200000px');
  document.documentElement.classList.toggle('fsSafariScrollArt',edgeTest);
  const groundTest=edgeTest&&edgeMode!=='d4';
- const noBounce=groundTest&&new URLSearchParams(location.search).get('bounce')==='off';
+ const noBounce=groundTest&&new URLSearchParams(location.search).get('bounce')!=='on';
  document.documentElement.classList.toggle('fsNoBounce',noBounce);
  const frame=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
  const validOrigin=o=>o==='https://script.google.com'||o==='https://script.googleusercontent.com'||/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o);
@@ -91,7 +91,7 @@ dialog{color:#204638;border:1px solid #c5d5c9;border-radius:8px;max-width:85vw;p
   const sig=JSON.stringify(g);if(!force&&lastGeo===sig)return;lastGeo=sig;peer.postMessage({type,frame,challenge,...g},origin);
  }
  function render(){
-  info.textContent=(peer?'GAS接続済み':'GAS応答待ち')+' ／ 高さ '+(height?height+'px':timedOut?'タイムアウト':'待機中')+' ／ データ '+(state.loaded?'読み込み完了':'待機中')+' ／ ダミー閲覧専用 ／ 下端 '+(edgeMode==='off'?'球場なし比較':edgeTest?(groundTest?'CSS等距離追従 D6・末尾連結'+(noBounce?'・バウンス抑制':''):'CSS等距離追従 D4'):'標準固定')+' ／ フェード D2';
+  info.textContent=(peer?'GAS接続済み':'GAS応答待ち')+' ／ 高さ '+(height?height+'px':timedOut?'タイムアウト':'待機中')+' ／ データ '+(state.loaded?'読み込み完了':'待機中')+' ／ ダミー閲覧専用 ／ 下端 '+(edgeMode==='off'?'球場なし比較':edgeTest?(groundTest?'CSS等距離追従 D7・末尾連結'+(noBounce?'・バウンス抑制':''):'CSS等距離追従 D4'):'標準固定')+' ／ フェード D2';
   diag.classList.toggle('pending',!height);actions.hidden=!height&&!timedOut;
   document.documentElement.classList.toggle('fsViewerList',!!height&&state.list&&state.loaded);decorate(measure());
  }
@@ -126,9 +126,9 @@ dialog{color:#204638;border:1px solid #c5d5c9;border-radius:8px;max-width:85vw;p
  if(edgeTest){addEventListener('scrollend',finishScroll,{passive:true});window.visualViewport?.addEventListener('scrollend',finishScroll,{passive:true})}
  addEventListener('resize',edgeTest?onScroll:refresh);window.visualViewport?.addEventListener('resize',edgeTest?onScroll:refresh);addEventListener('orientationchange',()=>{maxView=0;setTimeout(refresh,300)});
  addEventListener('pageshow',()=>{geometry(true);render()});
- fab.onclick=()=>{notice.showModal();decorate(measure())};document.getElementById('closeNotice').onclick=()=>notice.close();notice.addEventListener('close',()=>decorate(measure()));
+ fab.onclick=()=>{location.href="apply-preview.html?v=1"};document.getElementById('closeNotice').onclick=()=>notice.close();notice.addEventListener('close',()=>decorate(measure()));
  document.getElementById('retry').onclick=()=>location.reload();
  const timer=setTimeout(()=>{timedOut=true;render()},22000);
- f.src=gas+'?preview=viewer&frame='+frame+'&displayVersion=17d6';render();
+ f.src=gas+'?preview=viewer&frame='+frame+'&displayVersion=17d7';render();
 })();
 </script></body></html>

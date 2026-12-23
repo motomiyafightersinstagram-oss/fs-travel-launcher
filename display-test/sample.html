@@ -7,11 +7,13 @@
 <style>
 *{box-sizing:border-box}html{background:#e8eeeb;color-scheme:light}
 body{margin:0;background:#e8eeeb;color:#204638;font:16px/1.55 system-ui,-apple-system,sans-serif;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px)}
-header{background:#204638;color:#fff;padding:calc(var(--top) + 16px) 18px 16px}
+header{background:#204638;color:#fff;padding:calc(var(--top) + 16px + var(--blur-gap,0px)) 18px 16px}
+html.fsOuterScroll,html.fsOuterScroll body{overflow:hidden}
 h1{font-size:21px;margin:0;line-height:1.4}header p{margin:5px 0 0;font-size:13px;color:#d6e4dc}
 main{padding:14px 12px 0;max-width:700px;margin:auto}
 nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 a{color:#204638;text-decoration:none;border:1px solid #b8c8bc;background:#fff;padding:10px;text-align:center;border-radius:6px;font-weight:600}
+#outer{grid-column:1/-1}
 a[aria-current=page]{background:#204638;color:white;border-color:#204638}
 section{background:white;border:1px solid #d3ddd5;padding:14px;margin-bottom:10px}
 h2{font-size:17px;margin:0 0 10px}
@@ -24,29 +26,44 @@ footer{background:#204638;color:#fff;padding:18px 16px calc(var(--bottom) + 18px
 #probe{position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 </style></head><body>
 <div id="probe" aria-hidden="true"></div>
-<header><h1>元宮Fs 表示検証</h1><p>ダミー画面・上端と下端の表示を確認</p></header>
+<header><h1>元宮Fs 表示検証 D2</h1><p>ダミー画面・上端と下端の表示を確認</p></header>
 <main>
-<nav><a id="frame" href="./" target="_top">埋め込み方式</a><a id="direct" href="sample.html" target="_top">通常ページ方式</a></nav>
+<nav><a id="frame" href="./" target="_top">埋め込み方式</a><a id="direct" href="sample.html" target="_top">通常ページ方式</a><a id="outer" href="scroll.html" target="_top">新方式：外側スクロール</a></nav>
 <section><h2>表示状態</h2><p id="mode"></p><p id="diag" role="status">測定中</p><p>上下にスクロールして、時刻や画面下端の背後に表示が続くか確認してください。</p></section>
 <section><h2>申請入力のサンプル</h2><label>大会名<input placeholder="例：鶴見リーグ"></label><label>行き先<input placeholder="例：神の木公園野球場"></label></section>
-<ul class="list" id="rows"></ul>
+<ul class="list" id="rows"></ul><section><h2>最下部の入力テスト</h2><label>行き先<input placeholder="例：公園野球場"></label></section>
 </main><footer>画面の最下部（ダミー）</footer>
 <script>
 (()=>{
 const embedded=window!==window.top, own=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-let geometry=null;
+const outer=embedded&&new URLSearchParams(location.search).get('frame')==='scroll';
+if(outer)document.documentElement.classList.add('fsOuterScroll');
+let geometry=null,lastHeight=0,scheduled=0;
+function sendHeight(){
+ if(!outer||scheduled)return;
+ scheduled=requestAnimationFrame(()=>{
+  scheduled=0;
+  const height=Math.ceil(document.body.getBoundingClientRect().height);
+  if(height>0&&height!==lastHeight){lastHeight=height;parent.postMessage({type:'fs-display-height',height},location.origin)}
+ });
+}
 const rows=document.querySelector('#rows');
 for(let i=1;i<=24;i++){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent='ダミー申請 '+i;b.textContent='表示確認';li.append(a,b);rows.append(li)}
-document.getElementById(embedded?'frame':'direct').setAttribute('aria-current','page');
+document.getElementById(outer?'outer':embedded?'frame':'direct').setAttribute('aria-current','page');
 function update(){
  const css=getComputedStyle(document.querySelector('#probe'));
  const top=geometry?.top??(parseFloat(css.paddingTop)||0);
  const bottom=geometry?.bottom??(parseFloat(css.paddingBottom)||0);
  if(geometry){document.body.style.setProperty('--top',top+'px');document.body.style.setProperty('--bottom',bottom+'px')}
- document.querySelector('#mode').textContent=(embedded?'埋め込み方式':'通常ページ方式')+' ／ '+((geometry?.standalone??own)?'ホーム画面アプリ':'ブラウザ');
- document.querySelector('#diag').textContent='上部余白 '+Math.round(top)+'px ／ 下部余白 '+Math.round(bottom)+'px ／ 表示高さ '+Math.round(geometry?.height??visualViewport?.height??innerHeight)+'px';
+ document.body.style.setProperty('--blur-gap',(geometry?.standalone??own)&&top>0?'24px':'0px');
+ document.querySelector('#mode').textContent=(outer?'外側スクロール方式':embedded?'埋め込み方式':'通常ページ方式')+' ／ '+((geometry?.standalone??own)?'ホーム画面アプリ':'ブラウザ');
+ document.querySelector('#diag').textContent='上部余白 '+Math.round(top)+'px ／ 下部余白 '+Math.round(bottom)+'px ／ 表示高さ '+Math.round(geometry?.height??window.visualViewport?.height??innerHeight)+'px';
+ sendHeight();
 }
 if(embedded){addEventListener('message',e=>{const m=e.data;if(e.source===parent&&e.origin===location.origin&&m?.type==='fs-display-geometry'&&[m.top,m.bottom,m.height].every(Number.isFinite)){geometry=m;update()}});parent.postMessage({type:'fs-display-ready'},location.origin)}
-addEventListener('resize',update);visualViewport?.addEventListener('resize',update);update();
+addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);
+if(outer&&typeof ResizeObserver==='function')new ResizeObserver(sendHeight).observe(document.body);
+if(outer)document.fonts?.ready.then(sendHeight);
+update();
 })();
 </script></body></html>

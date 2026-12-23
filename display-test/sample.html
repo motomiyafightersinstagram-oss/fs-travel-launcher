@@ -13,7 +13,7 @@ h1{font-size:21px;margin:0;line-height:1.4}header p{margin:5px 0 0;font-size:13p
 main{padding:14px 12px 0;max-width:700px;margin:auto}
 nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 a{color:#204638;text-decoration:none;border:1px solid #b8c8bc;background:#fff;padding:10px;text-align:center;border-radius:6px;font-weight:600}
-#outer{grid-column:1/-1}
+#outer,#gas{grid-column:1/-1}
 a[aria-current=page]{background:#204638;color:white;border-color:#204638}
 section{background:white;border:1px solid #d3ddd5;padding:14px;margin-bottom:10px}
 h2{font-size:17px;margin:0 0 10px}
@@ -28,7 +28,7 @@ footer{background:#204638;color:#fff;padding:18px 16px calc(var(--bottom) + 18px
 <div id="probe" aria-hidden="true"></div>
 <header><h1>元宮Fs 表示検証 D2</h1><p>ダミー画面・上端と下端の表示を確認</p></header>
 <main>
-<nav><a id="frame" href="./" target="_top">埋め込み方式</a><a id="direct" href="sample.html" target="_top">通常ページ方式</a><a id="outer" href="scroll.html" target="_top">新方式：外側スクロール</a></nav>
+<nav><a id="frame" href="./" target="_top">埋め込み方式</a><a id="direct" href="sample.html" target="_top">通常ページ方式</a><a id="outer" href="scroll.html" target="_top">新方式：外側スクロール</a><a id="gas" href="gas-scroll.html" target="_top">D3：GAS全画面検証</a></nav>
 <section><h2>表示状態</h2><p id="mode"></p><p id="diag" role="status">測定中</p><p>上下にスクロールして、時刻や画面下端の背後に表示が続くか確認してください。</p></section>
 <section><h2>申請入力のサンプル</h2><label>大会名<input placeholder="例：鶴見リーグ"></label><label>行き先<input placeholder="例：神の木公園野球場"></label></section>
 <ul class="list" id="rows"></ul><section><h2>最下部の入力テスト</h2><label>行き先<input placeholder="例：公園野球場"></label></section>
@@ -55,7 +55,7 @@ function update(){
  const top=geometry?.top??(parseFloat(css.paddingTop)||0);
  const bottom=geometry?.bottom??(parseFloat(css.paddingBottom)||0);
  if(geometry){document.body.style.setProperty('--top',top+'px');document.body.style.setProperty('--bottom',bottom+'px')}
- document.body.style.setProperty('--blur-gap',(geometry?.standalone??own)&&top>0?'24px':'0px');
+ document.body.style.setProperty('--blur-gap',(geometry?.standalone??own)&&top>0?'12px':'0px');
  document.querySelector('#mode').textContent=(outer?'外側スクロール方式':embedded?'埋め込み方式':'通常ページ方式')+' ／ '+((geometry?.standalone??own)?'ホーム画面アプリ':'ブラウザ');
  document.querySelector('#diag').textContent='上部余白 '+Math.round(top)+'px ／ 下部余白 '+Math.round(bottom)+'px ／ 表示高さ '+Math.round(geometry?.height??window.visualViewport?.height??innerHeight)+'px';
  sendHeight();

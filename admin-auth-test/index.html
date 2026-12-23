@@ -105,6 +105,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;col
  if(typeof ResizeObserver==='function')new ResizeObserver(scheduleFit).observe(probe);
  fit();
  const address=r=>base+routes[r], embedded=r=>address(r)+(routes[r]?'&':'?')+'app=1&frame='+frame;
+ function showLoading(){
+  if(!fallback.hidden)return;
+  fallback.hidden=false;actions.hidden=true;spinner.hidden=false;status.textContent='読み込み中…';
+  clearTimeout(timer);
+  timer=setTimeout(()=>{status.textContent='読み込みに時間がかかっています。';spinner.hidden=true;actions.hidden=false;},20000);
+ }
  function go(r){
   // Replace the whole iframe so stale nested GAS windows cannot claim the new route.
   route=r;peer=null;origin='';challenge='';edgeReady=false;lastEdge='';editing=false;authState='';authCallback=null;
@@ -162,8 +168,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb;col
   }
   if(m.type==='fs-rc13-hello'&&m.route===route&&m.frame===frame&&typeof m.challenge==='string'&&/^[a-f0-9]{64}$/.test(m.challenge)){
    // A reloaded GAS document has a new challenge. Only the live iframe and current navigation ID can rebind.
-   if(peer!==e.source||origin!==e.origin||challenge!==m.challenge){edgeReady=false;lastEdge='';editing=false;authState='';authCallback=null;}
+   if(peer!==e.source||origin!==e.origin||challenge!==m.challenge){edgeReady=false;lastEdge='';editing=false;authState='';authCallback=null;if(route==='admin'&&m.authStartup===true)showLoading();}
    peer=e.source;origin=e.origin;challenge=m.challenge;e.source.postMessage({type:'fs-rc13-ack',challenge,frame,...(m.edge===true?safe():{})},origin);if(m.authStartup!==true||route!=="admin"){fallback.hidden=true;clearTimeout(timer);}
+  }else if(m.type==='fs-rc17-loading'&&route==='admin'&&e.source===peer&&e.origin===origin&&m.challenge===challenge){
+   showLoading();
   }else if(m.type==='fs-rc15-ready'&&e.source===peer&&e.origin===origin&&m.challenge===challenge){fallback.hidden=true;clearTimeout(timer);
   }else if(m.type==='fs-rc13-edge-ready'&&e.source===peer&&e.origin===origin&&m.challenge===challenge){edgeReady=true;sendEdge();}
   else if(m.type==='fs-rc13-focus'&&e.source===peer&&e.origin===origin&&m.challenge===challenge&&typeof m.focused==='boolean'){editing=m.focused;scheduleFit();}

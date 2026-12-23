@@ -1,0 +1,1 @@
+{"name":"Fs閲覧 DEV","short_name":"Fs閲覧 DEV","start_url":"dev-viewer.html","scope":"./","display":"standalone","background_color":"#f8faf8","theme_color":"#204638","icons":[{"src":"../viewer/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"../viewer/icon-512.png","sizes":"512x512","type":"image/png"}]}

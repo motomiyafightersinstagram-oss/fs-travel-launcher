@@ -1,0 +1,101 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#204638"><title>Fs表示検証 D5</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../viewer/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;background:#e8eeeb;color:#204638;color-scheme:light;font:16px/1.5 system-ui,sans-serif}
+iframe{display:block;width:100%;height:100dvh;min-height:0;border:0;background:#e8eeeb}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#status{padding:16px 12px calc(env(safe-area-inset-bottom,0px) + 16px)}
+#status.pending{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:12px;right:12px;z-index:2;background:#fff;box-shadow:0 3px 16px #0002;border:1px solid #b8c8bc;border-radius:10px;padding:12px}
+#status h2{font-size:16px;margin:0 0 4px}#detail{font-size:12px;margin:4px 0 10px;overflow-wrap:anywhere}
+a,button{font:inherit;font-size:14px;color:#204638;border:1px solid #b8c8bc;background:white;border-radius:5px;padding:8px;text-decoration:none;display:inline-block;margin:3px 3px 0 0}
+#parentFab{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;background:#204638;color:white;border:1px solid #204638;border-radius:8px;padding:12px 14px;margin:0;font-weight:600;box-shadow:0 2px 9px #0003;touch-action:manipulation}
+#parentFab:active{opacity:.85}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="safe" aria-hidden="true"></div>
+<iframe id="gasFrame" title="Fs GAS表示検証・外側スクロール" scrolling="no"></iframe>
+<button id="parentFab" type="button" hidden>固定ボタン検証</button>
+<section id="status" class="pending" role="status">
+<h2>GAS接続診断 D5</h2><p id="detail">読み込み中…</p>
+<div id="actions" hidden><a href="sample.html">検証メニューへ</a><button id="retry" type="button">再読み込み</button><a id="direct">GASを直接開く</a></div></section>
+<script>
+(()=>{
+ const gas='https://script.google.com/macros/s/AKfycbyCQMUV02AWeyDkCWdH3pcgOyVouDyqU__VWCSP3egCNqe9QG627Ph2VHh6N7q9YbRENw/exec';
+ const f=document.getElementById('gasFrame'),probe=document.getElementById('safe'),status=document.getElementById('status'),detail=document.getElementById('detail'),actions=document.getElementById('actions'),fab=document.getElementById('parentFab');
+ document.getElementById('direct').href=gas;
+ document.getElementById('retry').onclick=()=>location.reload();
+ const frame=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+ const allowed=o=>o==='https://script.google.com'||o==='https://script.googleusercontent.com'||/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o);
+ function belongs(w){
+  try{for(let i=0;w&&i<12;i++){if(w===f.contentWindow)return true;if(w===window||w===w.parent)return false;w=w.parent}}catch(_){}
+  return false;
+ }
+ let peer=null,origin='',challenge='',height=0,inner=0,loads=0,timedOut=false,lastGeometry='',d4=false,d5=false,scrollFrame=0,editing=false,modal=false,uiReady=false,opening=false,openTimer=0,maxView=0;
+ function measure(){
+  const css=getComputedStyle(probe);
+  const top=parseFloat(css.paddingTop)||0,bottom=parseFloat(css.paddingBottom)||0;
+  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  const rect=f.getBoundingClientRect(),vv=window.visualViewport;
+  const offset=vv?.offsetTop||0, viewHeight=vv?.height||innerHeight;
+  const clamp=v=>Math.max(0,Math.min(100000,rect.height,v));
+  const visibleStart=clamp(offset+top+(standalone&&top>0?12:0)-rect.top);
+  const visibleEnd=Math.max(visibleStart,clamp(offset+viewHeight-bottom-rect.top));
+  return {top,bottom,standalone,visibleStart:Math.round(visibleStart),visibleEnd:Math.round(visibleEnd),parentFab:true};
+ }
+ function renderFab(){
+  const vv=window.visualViewport, vh=vv?.height||innerHeight;
+  maxView=Math.max(maxView,vh);
+  const keyboard=maxView-vh>160;
+  fab.hidden=!(height&&d5&&uiReady&&!editing&&!modal&&!opening&&!keyboard);
+ }
+ function render(){
+  const g=measure();
+  const mode=g.standalone?'ホーム画面アプリ':'Safari等ブラウザ';
+  const fits=height&&inner?Math.abs(height-inner)<=4?'一致':'差 '+Math.abs(height-inner)+'px':'未確認';
+  detail.textContent=mode+' ／ iframe読込 '+(loads?'あり':'未')+' ／ GAS応答 '+(peer?'あり':'なし')+' ／ 高さ連動 '+(height?'成功':timedOut?'タイムアウト':'待機中')+' ／ 外側iframe '+(height||0)+'px ／ GAS内側 '+(inner||0)+'px ／ '+fits+' ／ 上部 '+g.top+'px ／ 下部 '+g.bottom+'px ／ D5 '+(d5?'対応':'未確認');
+  status.classList.toggle('pending',!height);
+  actions.hidden=!height&&!timedOut;renderFab();
+ }
+ function sendGeometry(force=false,type='fs-d3-geometry'){
+  if(!peer)return;
+  const g=measure(),sig=JSON.stringify(g);
+  if(!force&&sig===lastGeometry)return;
+  lastGeometry=sig;
+  peer.postMessage({type,frame,challenge,...g},origin);
+ }
+ addEventListener('message',e=>{
+  const m=e.data;
+  if(!m||!allowed(e.origin)||!belongs(e.source)||m.frame!==frame||typeof m.challenge!=='string'||!/^[a-f0-9]{64}$/.test(m.challenge))return;
+  if(m.type==='fs-d3-hello'){
+   if(peer!==e.source||origin!==e.origin||challenge!==m.challenge){peer=e.source;origin=e.origin;challenge=m.challenge;lastGeometry='';d5=false;uiReady=false;opening=false;clearTimeout(openTimer);renderFab();}
+   sendGeometry(true,'fs-d3-ack');render();return;
+  }
+  if(e.source!==peer||e.origin!==origin||m.challenge!==challenge)return;
+  if(m.type==='fs-d3-height'&&Number.isFinite(m.height)&&m.height>=100&&m.height<=100000&&Number.isFinite(m.viewport)&&m.viewport>=0&&m.viewport<=100000){
+   const next=Math.ceil(m.height);
+   if(next!==height){height=next;f.style.height=height+'px'}
+   inner=Math.round(m.viewport);d4=m.d4===true;d5=m.d5===true;sendGeometry();
+   clearTimeout(timer);render();
+  }else if(m.type==='fs-d5-ui'&&typeof m.editing==='boolean'&&typeof m.modal==='boolean'){
+   uiReady=true;editing=m.editing;modal=m.modal;opening=false;clearTimeout(openTimer);renderFab();
+  }
+ });
+ fab.addEventListener('click',()=>{
+  if(!peer||fab.hidden||opening)return;
+  opening=true;renderFab();sendGeometry(true,'fs-d5-open');
+  clearTimeout(openTimer);openTimer=setTimeout(()=>{opening=false;renderFab()},3000);
+ });
+ f.addEventListener('load',()=>{loads++;render()});
+ function refresh(){sendGeometry();render()}
+ function scrollUpdate(){if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;sendGeometry()})}
+ addEventListener('scroll',scrollUpdate,{passive:true});window.visualViewport?.addEventListener('scroll',scrollUpdate,{passive:true});
+ addEventListener('orientationchange',()=>{maxView=0;setTimeout(refresh,300)});addEventListener('resize',refresh);window.visualViewport?.addEventListener('orientationchange',()=>{maxView=0;setTimeout(refresh,300)});addEventListener('resize',refresh);
+ addEventListener('pageshow',()=>{sendGeometry(true);render()});
+ const timer=setTimeout(()=>{timedOut=true;render()},22000);
+ f.src=gas+'?frame='+frame+'&displayVersion=5';render();
+})();
+</script></body></html>

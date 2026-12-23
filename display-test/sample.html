@@ -1,0 +1,52 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#204638"><title>Fs表示検証</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../viewer/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}html{background:#e8eeeb;color-scheme:light}
+body{margin:0;background:#e8eeeb;color:#204638;font:16px/1.55 system-ui,-apple-system,sans-serif;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px)}
+header{background:#204638;color:#fff;padding:calc(var(--top) + 16px) 18px 16px}
+h1{font-size:21px;margin:0;line-height:1.4}header p{margin:5px 0 0;font-size:13px;color:#d6e4dc}
+main{padding:14px 12px 0;max-width:700px;margin:auto}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+a{color:#204638;text-decoration:none;border:1px solid #b8c8bc;background:#fff;padding:10px;text-align:center;border-radius:6px;font-weight:600}
+a[aria-current=page]{background:#204638;color:white;border-color:#204638}
+section{background:white;border:1px solid #d3ddd5;padding:14px;margin-bottom:10px}
+h2{font-size:17px;margin:0 0 10px}
+label{display:block;font-weight:600;margin:9px 0}
+input{display:block;width:100%;font:inherit;font-size:16px;border:1px solid #b8c8bc;border-radius:4px;padding:12px;margin-top:4px}
+p{margin:8px 0}#diag{font-size:12px;color:#52665b;overflow-wrap:anywhere}
+.list{padding:0;margin:0;list-style:none}.list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;border-bottom:1px solid #d3ddd5;background:#fff}.list li:nth-child(even){background:#f5f8f5}
+.list li span:last-child{font-size:13px;color:#52665b}
+footer{background:#204638;color:#fff;padding:18px 16px calc(var(--bottom) + 18px);text-align:center;margin-top:12px}
+#probe{position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+</style></head><body>
+<div id="probe" aria-hidden="true"></div>
+<header><h1>元宮Fs 表示検証</h1><p>ダミー画面・上端と下端の表示を確認</p></header>
+<main>
+<nav><a id="frame" href="./" target="_top">埋め込み方式</a><a id="direct" href="sample.html" target="_top">通常ページ方式</a></nav>
+<section><h2>表示状態</h2><p id="mode"></p><p id="diag" role="status">測定中</p><p>上下にスクロールして、時刻や画面下端の背後に表示が続くか確認してください。</p></section>
+<section><h2>申請入力のサンプル</h2><label>大会名<input placeholder="例：鶴見リーグ"></label><label>行き先<input placeholder="例：神の木公園野球場"></label></section>
+<ul class="list" id="rows"></ul>
+</main><footer>画面の最下部（ダミー）</footer>
+<script>
+(()=>{
+const embedded=window!==window.top, own=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let geometry=null;
+const rows=document.querySelector('#rows');
+for(let i=1;i<=24;i++){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent='ダミー申請 '+i;b.textContent='表示確認';li.append(a,b);rows.append(li)}
+document.getElementById(embedded?'frame':'direct').setAttribute('aria-current','page');
+function update(){
+ const css=getComputedStyle(document.querySelector('#probe'));
+ const top=geometry?.top??(parseFloat(css.paddingTop)||0);
+ const bottom=geometry?.bottom??(parseFloat(css.paddingBottom)||0);
+ if(geometry){document.body.style.setProperty('--top',top+'px');document.body.style.setProperty('--bottom',bottom+'px')}
+ document.querySelector('#mode').textContent=(embedded?'埋め込み方式':'通常ページ方式')+' ／ '+((geometry?.standalone??own)?'ホーム画面アプリ':'ブラウザ');
+ document.querySelector('#diag').textContent='上部余白 '+Math.round(top)+'px ／ 下部余白 '+Math.round(bottom)+'px ／ 表示高さ '+Math.round(geometry?.height??visualViewport?.height??innerHeight)+'px';
+}
+if(embedded){addEventListener('message',e=>{const m=e.data;if(e.source===parent&&e.origin===location.origin&&m?.type==='fs-display-geometry'&&[m.top,m.bottom,m.height].every(Number.isFinite)){geometry=m;update()}});parent.postMessage({type:'fs-display-ready'},location.origin)}
+addEventListener('resize',update);visualViewport?.addEventListener('resize',update);update();
+})();
+</script></body></html>

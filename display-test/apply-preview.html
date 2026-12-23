@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="UTF-8">
-<title>Fs申請画面 開発検証 A1</title>
+<title>Fs申請画面 開発検証 A2</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -837,7 +837,7 @@ body{padding-bottom:env(safe-area-inset-bottom,0px)}
 <h1>元宮Fs 交通費申請 <span id="year">2027</span>
 </h1>
 </header><p class="fsPreviewNotice">開発検証 · 架空の候補のみ（申請・添付・送信不可）</p>
-<div class="fsApplicantNav"><button type="button" id="fsInquiryEntry" class="fsIqIcon" title="お問い合わせ・回答確認" aria-label="お問い合わせ・回答確認"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button><a id="backToViewer" class="viewerLink" href="viewer-preview.html?v=7" target="_top"><span aria-hidden="true">☰</span> 申請一覧へ <span aria-hidden="true">→</span></a></div>
+<div class="fsApplicantNav"><button type="button" id="fsInquiryEntry" class="fsIqIcon" title="お問い合わせ・回答確認" aria-label="お問い合わせ・回答確認"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button><a id="backToViewer" class="viewerLink" href="viewer-preview.html?v=8" target="_top"><span aria-hidden="true">☰</span> 申請一覧へ <span aria-hidden="true">→</span></a></div>
 
 <form id="form">
 <section>
@@ -1573,7 +1573,8 @@ function addStop() {
     const show = ()=>{
       const values = el.dataset.type === 'event'?config.events:config.places;
       panel.replaceChildren();
-      panel.style.maxHeight = '190px';
+      panel.style.maxHeight = '206px';
+      panel.scrollTop = 0;
       panel.style.overflowY = 'auto';
       const matches = fsCRank(values, config.candidateAliases?.[el.dataset.type === 'event'?'events':'places'], el.value);
       if(matches.length) {
@@ -2234,17 +2235,23 @@ function showDeadlineNotice(notice) {
     }
     if (el.closest('dialog[open]')) return;
     const a = el.getBoundingClientRect();
-    if (a.top < top + gap) window.scrollBy(0, a.top - top - gap);
-    else {
+    {
       const panel=el.matches('#stops input[data-type]')?el.closest('label')?.nextElementSibling:null;
       let wanted=a.bottom;
       if(panel?.matches('.suggest:not([hidden])')){
-        const rows=Array.from(panel.querySelectorAll('button')).slice(0,2);
-        const firstRows=rows.length?rows.at(-1).getBoundingClientRect().bottom:panel.getBoundingClientRect().bottom;
-        wanted=Math.max(wanted,Math.min(firstRows,panel.getBoundingClientRect().bottom));
+        const rows=Array.from(panel.querySelectorAll('button')).slice(0,5);
+        const p=panel.getBoundingClientRect();
+        const actualFive=rows.length?rows.at(-1).getBoundingClientRect().bottom+panel.scrollTop-p.top+2:p.height;
+        const room=Math.max(60,bottom-top-a.height-Math.max(0,p.top-a.bottom)-2*gap);
+        const cap=Math.ceil(Math.min(actualFive,room));
+        const limit=cap+'px';
+        if(panel.style.getPropertyValue('max-height')!==limit||panel.style.getPropertyPriority('max-height')!=='important')
+          panel.style.setProperty('max-height',limit,'important');
+        const updated=panel.getBoundingClientRect();
+        wanted=Math.max(wanted,updated.bottom);
       }
-      const delta=Math.min(wanted-bottom+gap,Math.max(0,a.top-top-gap));
-      if(delta>1)window.scrollBy(0,delta);
+      const delta=a.top<top+gap?a.top-top-gap:Math.min(wanted-bottom+gap,Math.max(0,a.top-top-gap));
+      if(Math.abs(delta)>1&& (a.top<top+gap||delta>0))window.scrollBy(0,delta);
       else if(a.bottom>bottom-gap&&a.top>top+gap)window.scrollBy(0,a.bottom-bottom+gap);
     }
   }

@@ -1,21 +1,33 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#204638"><title>Fs閲覧表示検証 RC1.3.17 D4</title>
+<meta name="theme-color" content="#204638"><title>Fs閲覧表示検証 RC1.3.17 D5</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../viewer/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#f8faf8;color:#204638;font:16px/1.5 system-ui,sans-serif;color-scheme:light}
 iframe{display:block;width:100%;height:100dvh;min-height:100dvh;border:0;background:#f8faf8}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #stadium{position:fixed;inset:auto 0 0;height:min(33.333vw,190px);pointer-events:none;z-index:3}
-/* Browser mode: the art is an absolute document layer, not a full-width fixed footer.
-   A fixed-length root scroll range counter-translates exactly 1px per 1px of scroll. The lower ground
-   extends below the illustrated edge, including the browser-control region. */
-#stadiumTrack{display:contents}
-html.fsSafariScrollArt body{position:relative}
-html.fsSafariScrollArt #stadiumTrack{display:block;position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:3}
+/* Browser mode: keep the document as the scrolling surface.
+   D5 uses native sticky positioning on a rail rather than animating a transform.
+   The rail is extended, but its outer track clips overflow so that it cannot
+   increase the document scroll range. D4 is retained as a comparison. */
+#stadiumTrack,#stadiumRail{display:contents}
+html.fsSafariScrollArt body,html.fsSafariStickyArt body{position:relative}
+html.fsSafariScrollArt #stadiumTrack,html.fsSafariStickyArt #stadiumTrack{display:block;position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:3}
+html.fsSafariStickyArt #stadiumRail{display:block;height:calc(100% + 180px)}
+html.fsSafariStickyArt #stadium{position:sticky;inset:calc(100lvh - min(33.333vw,190px)) 0 auto;height:min(33.333vw,190px)}
+/* Independent ground color for the end of the real document and browser's
+   background/overscroll area. Do not apply to standalone or D4 comparison. */
+@media(max-width:700px){
+ html.fsSafariStickyArt.fsGroundVisible{background:#e0eee3}
+ html.fsSafariStickyArt.fsGroundVisible body{background:#f8faf8}
+ html.fsSafariStickyArt.fsGroundVisible #diag:not(.pending){
+  background:linear-gradient(to bottom,#e8eeeb 0,#e8eeeb calc(100% - 120px),#e0eee3 calc(100% - 36px),#e0eee3 100%)
+ }
+}
 html.fsSafariScrollArt #stadium{position:absolute;inset:calc(100lvh - min(33.333vw,190px)) 0 auto;height:min(33.333vw,190px);animation:fsArtFollow 1s linear both;animation-timeline:scroll(root block);animation-range:0px 200000px}
-html.fsSafariScrollArt #stadium:after{content:"";position:absolute;inset:100% 0 auto;height:160px;background:#e0eee3;pointer-events:auto;touch-action:pan-y pinch-zoom}
+html.fsSafariScrollArt #stadium:after,html.fsSafariStickyArt #stadium:after{content:"";position:absolute;inset:100% 0 auto;height:160px;background:#e0eee3;pointer-events:auto;touch-action:pan-y pinch-zoom}
 @keyframes fsArtFollow{from{transform:translateY(0)}to{transform:translateY(200000px)}}
 #stadium .fade{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 0%,transparent 23%,rgba(248,250,248,.22) 34%,rgba(248,250,248,.68) 46%,rgba(248,250,248,.92) 58%,#f8faf8 68%,#f8faf8 100%)}
 #stadium .glow{position:absolute;inset:0;filter:drop-shadow(0 0 2px white) drop-shadow(0 0 1.5px white) drop-shadow(0 0 1px white)}
@@ -34,10 +46,10 @@ dialog{color:#204638;border:1px solid #c5d5c9;border-radius:8px;max-width:85vw;p
 </style></head><body>
 <div id="safe" aria-hidden="true"></div>
 <iframe id="gasFrame" title="閲覧者画面の実装検証" scrolling="no"></iframe>
-<div id="stadiumTrack"><div id="stadium" hidden aria-hidden="true"><div class="fade"></div><div class="glow"><div class="art"></div></div><div class="block"></div></div></div>
+<div id="stadiumTrack"><div id="stadiumRail"><div id="stadium" hidden aria-hidden="true"><div class="fade"></div><div class="glow"><div class="art"></div></div><div class="block"></div></div></div></div>
 <button id="fab" hidden type="button"><span aria-hidden="true">+</span>申請する</button>
 <dialog id="applyNotice"><p>申請画面は次の検証で接続します。</p><button id="closeNotice" type="button">閉じる</button></dialog>
-<section id="diag" class="pending"><h2>閲覧画面接続診断 RC1.3.17 D4</h2><p id="info" role="status">読み込み中…</p><div id="actions" hidden><a href="sample.html">検証メニューへ</a><button id="retry" type="button">再読み込み</button></div></section>
+<section id="diag" class="pending"><h2>閲覧画面接続診断 RC1.3.17 D5</h2><p id="info" role="status">読み込み中…</p><div id="actions" hidden><a href="sample.html">検証メニューへ</a><button id="retry" type="button">再読み込み</button></div></section>
 <script>
 (()=>{
  const gas='https://script.google.com/macros/s/AKfycbyCQMUV02AWeyDkCWdH3pcgOyVouDyqU__VWCSP3egCNqe9QG627Ph2VHh6N7q9YbRENw/exec',
@@ -45,8 +57,12 @@ dialog{color:#204638;border:1px solid #c5d5c9;border-radius:8px;max-width:85vw;p
  const standaloneMode=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
  const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const edgeMode=new URLSearchParams(location.search).get('edge');
- const edgeTest=appleMobile&&!standaloneMode&&edgeMode!=='original'&&edgeMode!=='off'&&typeof CSS!=='undefined'&&CSS.supports('animation-timeline','scroll(root block)')&&CSS.supports('height','100lvh')&&CSS.supports('animation-range','0px 200000px');
- document.documentElement.classList.toggle('fsSafariScrollArt',edgeTest);
+ const edgeEligible=appleMobile&&!standaloneMode&&edgeMode!=='original'&&edgeMode!=='off'&&typeof CSS!=='undefined'&&CSS.supports('height','100lvh')&&CSS.supports('overflow','clip');
+ const stickyTest=edgeEligible&&edgeMode!=='d4'&&CSS.supports('position','sticky');
+ const scrollArtTest=edgeEligible&&!stickyTest&&CSS.supports('animation-timeline','scroll(root block)')&&CSS.supports('animation-range','0px 200000px');
+ const edgeTest=stickyTest||scrollArtTest;
+ document.documentElement.classList.toggle('fsSafariStickyArt',stickyTest);
+ document.documentElement.classList.toggle('fsSafariScrollArt',scrollArtTest);
  const frame=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
  const validOrigin=o=>o==='https://script.google.com'||o==='https://script.googleusercontent.com'||/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o);
  function belongs(w){try{for(let i=0;w&&i<12;i++){if(w===f.contentWindow)return true;if(w===window||w===w.parent)return false;w=w.parent}}catch(_){}return false}
@@ -66,13 +82,14 @@ dialog{color:#204638;border:1px solid #c5d5c9;border-radius:8px;max-width:85vw;p
   const hideArt=!show||edgeMode==='off', hideFab=!show;
   if(stadium.hidden!==hideArt)stadium.hidden=hideArt;
   if(fab.hidden!==hideFab)fab.hidden=hideFab;
+  if(stickyTest)document.documentElement.classList.toggle('fsGroundVisible',!hideArt);
  }
  function geometry(force=false,type='fs-v17-geometry'){
   const g=measure();decorate(g);if(!peer)return;
   const sig=JSON.stringify(g);if(!force&&lastGeo===sig)return;lastGeo=sig;peer.postMessage({type,frame,challenge,...g},origin);
  }
  function render(){
-  info.textContent=(peer?'GAS接続済み':'GAS応答待ち')+' ／ 高さ '+(height?height+'px':timedOut?'タイムアウト':'待機中')+' ／ データ '+(state.loaded?'読み込み完了':'待機中')+' ／ ダミー閲覧専用 ／ 下端 '+(edgeMode==='off'?'球場なし比較':edgeTest?'CSS等距離追従':'標準固定')+' ／ フェード D2';
+  info.textContent=(peer?'GAS接続済み':'GAS応答待ち')+' ／ 高さ '+(height?height+'px':timedOut?'タイムアウト':'待機中')+' ／ データ '+(state.loaded?'読み込み完了':'待機中')+' ／ ダミー閲覧専用 ／ 下端 '+(edgeMode==='off'?'球場なし比較':stickyTest?'CSSネイティブ固定 D5':scrollArtTest?'CSS等距離追従 D4':'標準固定')+' ／ フェード D2';
   diag.classList.toggle('pending',!height);actions.hidden=!height&&!timedOut;
   document.documentElement.classList.toggle('fsViewerList',!!height&&state.list&&state.loaded);decorate(measure());
  }
@@ -110,6 +127,6 @@ dialog{color:#204638;border:1px solid #c5d5c9;border-radius:8px;max-width:85vw;p
  fab.onclick=()=>{notice.showModal();decorate(measure())};document.getElementById('closeNotice').onclick=()=>notice.close();notice.addEventListener('close',()=>decorate(measure()));
  document.getElementById('retry').onclick=()=>location.reload();
  const timer=setTimeout(()=>{timedOut=true;render()},22000);
- f.src=gas+'?preview=viewer&frame='+frame+'&displayVersion=17d4';render();
+ f.src=gas+'?preview=viewer&frame='+frame+'&displayVersion=17d5';render();
 })();
 </script></body></html>
